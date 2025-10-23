@@ -1,0 +1,11 @@
+{
+  "_comment": "AWTRIX 3 开发配置文件",
+  "_note_1": "NTP 和时区设置通常在 Web 界面或 DoNotTouch.json 中配置",
+  "_note_2": "修改后需要重启设备才能生效",
+  "_note_3": "设备相关配置请使用 AWTRIX 3 设备的 Web 界面或 DoNotTouch.json",
+  "_note_4": "此文件仅用于开发脚本配置",
+  "hostname": "awtrix",
+  "temp_offset": -9,
+  "hum_offset": 0,
+  "stats_interval": 10000
+}
