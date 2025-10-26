@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWTRIX 3 控制面板</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .config-notice {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .config-notice input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .card h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .switch-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #c82333;
+        }
+
+        .preset-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .color-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .color-input-group input[type="color"] {
+            width: 60px;
+            height: 40px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .color-input-group input[type="text"] {
+            flex: 1;
+        }
+
+        .status {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .current-settings {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .current-settings h4 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .settings-item {
+            padding: 5px 0;
+            color: #6c757d;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>🎨 AWTRIX 3 控制面板</h1>
+                <p>轻松管理你的 AWTRIX 显示设备</p>
+            </div>
+
+            <!-- 配置提示 -->
+            <div class="config-notice">
+                <strong>📡 设备地址配置</strong>
+                <input
+                    type="text"
+                    v-model="awtrixHost"
+                    placeholder="请输入 AWTRIX 设备地址，例如: http://192.168.1.4"
+                    @blur="saveConfig"
+                >
+            </div>
+
+            <!-- 状态消息 -->
+            <div v-if="statusMessage.show" :class="['status', statusMessage.type]">
+                {{ statusMessage.text }}
+            </div>
+
+            <!-- 自定义文字显示 -->
+            <div class="panel">
+                <h2 class="section-title">✏️ 自定义文字显示</h2>
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));">
+                    <div class="card" style="grid-column: span 1;">
+                        <h3>📝 发送文字到设备</h3>
+                        <div class="form-group">
+                            <label>显示文字</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                v-model="customText.text"
+                                placeholder="输入要显示的文字..."
+                                @keyup.enter="sendCustomText"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label>文字颜色</label>
+                            <div class="color-input-group">
+                                <input type="color" v-model="customText.color">
+                                <input type="text" class="form-control" v-model="customText.color" placeholder="#FFFFFF">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>显示图标 ID (可选)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                v-model.number="customText.icon"
+                                placeholder="例如: 1234"
+                            >
+                            <p style="color: #6c757d; font-size: 12px; margin-top: 5px;">
+                                💡 图标 ID 可在 <a href="https://developer.lametric.com/icons" target="_blank">LaMetric Icons</a> 查找
+                            </p>
+                        </div>
+                        <div class="form-group">
+                            <div class="switch-group">
+                                <label>循环滚动显示</label>
+                                <label class="switch">
+                                    <input type="checkbox" v-model="customText.repeat">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="switch-group">
+                                <label>一直显示（不自动返回时钟）</label>
+                                <label class="switch">
+                                    <input type="checkbox" v-model="customText.hold">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <p style="color: #6c757d; font-size: 12px; margin-top: 5px;">
+                                💡 启用后需要点击"清除显示"才能返回时钟
+                            </p>
+                        </div>
+                        <div class="form-group" v-if="!customText.hold">
+                            <label>显示时长 (秒)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                v-model.number="customText.duration"
+                                min="1"
+                                max="300"
+                            >
+                        </div>
+                        <button class="btn btn-primary" @click="sendCustomText" :disabled="loading || !customText.text">
+                            发送显示
+                        </button>
+                        <button class="btn btn-secondary" @click="clearCustomText" :disabled="loading">
+                            清除显示
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快速预设 -->
+            <div class="panel">
+                <h2 class="section-title">⚡ 快速预设</h2>
+                <div class="preset-buttons">
+                    <button class="btn btn-primary" @click="applyPreset('simple_time')" :disabled="loading">
+                        简洁时间
+                    </button>
+                    <button class="btn btn-primary" @click="applyPreset('full_info')" :disabled="loading">
+                        完整信息
+                    </button>
+                    <button class="btn btn-primary" @click="applyPreset('big_clock')" :disabled="loading">
+                        大号时钟
+                    </button>
+                    <button class="btn btn-primary" @click="applyPreset('colorful')" :disabled="loading">
+                        多彩显示
+                    </button>
+                </div>
+            </div>
+
+            <!-- 当前设置 -->
+            <div class="panel">
+                <h2 class="section-title">📊 当前设置</h2>
+                <div class="current-settings">
+                    <div v-if="!currentSettings">
+                        <p class="settings-item">点击"刷新设置"按钮加载当前配置</p>
+                    </div>
+                    <div v-else>
+                        <h4>基本设置</h4>
+                        <div class="settings-item">亮度: {{ currentSettings.BRI || 'N/A' }}</div>
+                        <div class="settings-item">应用显示时长: {{ currentSettings.ATIME || 'N/A' }} 秒</div>
+                        <div class="settings-item">滚动速度: {{ currentSettings.SSPEED || 'N/A' }}%</div>
+                        <div class="settings-item">时间模式: {{ currentSettings.TMODE || 'N/A' }}</div>
+
+                        <h4 style="margin-top: 15px;">应用状态</h4>
+                        <div class="settings-item">
+                            时间: {{ currentSettings.TIM ? '✓' : '✗' }} |
+                            日期: {{ currentSettings.DAT ? '✓' : '✗' }} |
+                            温度: {{ currentSettings.TEMP ? '✓' : '✗' }} |
+                            湿度: {{ currentSettings.HUM ? '✓' : '✗' }} |
+                            电池: {{ currentSettings.BAT ? '✓' : '✗' }}
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" @click="loadCurrentSettings" :disabled="loading">
+                    刷新设置 <span v-if="loading" class="loading"></span>
+                </button>
+            </div>
+
+            <!-- 自定义设置 -->
+            <div class="panel">
+                <h2 class="section-title">⚙️ 自定义设置</h2>
+
+                <div class="grid">
+                    <!-- 亮度设置 -->
+                    <div class="card">
+                        <h3>💡 亮度控制</h3>
+                        <div class="form-group">
+                            <label>亮度值 (0-255): {{ settings.brightness }}</label>
+                            <input
+                                type="range"
+                                class="form-control"
+                                v-model="settings.brightness"
+                                min="0"
+                                max="255"
+                            >
+                        </div>
+                        <p style="color: #6c757d; font-size: 12px; margin-bottom: 10px;">
+                            ⚠️ 推荐值: 50-150（避免过亮导致发热）
+                        </p>
+                        <button class="btn btn-success" @click="applyBrightness" :disabled="loading">
+                            应用
+                        </button>
+                    </div>
+
+                    <!-- 时间模式 -->
+                    <div class="card">
+                        <h3>⏰ 时间模式</h3>
+                        <div class="form-group">
+                            <label>显示模式</label>
+                            <select class="form-control" v-model="settings.timeMode">
+                                <option value="0">时间 + 底部星期条</option>
+                                <option value="1">时间 + 日历 + 底部星期条</option>
+                                <option value="2">时间 + 日历 + 顶部星期条</option>
+                                <option value="3">时间 + 日历图标 + 底部星期条</option>
+                                <option value="4">时间 + 日历图标 + 顶部星期条</option>
+                                <option value="5">大号时钟</option>
+                                <option value="6">二进制时钟</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-success" @click="applyTimeMode" :disabled="loading">
+                            应用
+                        </button>
+                    </div>
+
+                    <!-- 应用控制 -->
+                    <div class="card">
+                        <h3>📱 应用控制</h3>
+                        <div class="switch-group">
+                            <label>时间应用</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.apps.time">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <label>日期应用</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.apps.date">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <label>温度应用</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.apps.temp">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <label>湿度应用</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.apps.hum">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <label>电池应用</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.apps.bat">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <button class="btn btn-success" @click="applyApps" :disabled="loading">
+                            应用
+                        </button>
+                    </div>
+
+                    <!-- 时间设置 -->
+                    <div class="card">
+                        <h3>⏱️ 时间设置</h3>
+                        <div class="form-group">
+                            <label>应用显示时长 (秒)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                v-model.number="settings.appTime"
+                                min="1"
+                                max="60"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label>滚动速度 (%)</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                v-model.number="settings.scrollSpeed"
+                                min="50"
+                                max="200"
+                            >
+                        </div>
+                        <div class="switch-group">
+                            <label>自动切换</label>
+                            <label class="switch">
+                                <input type="checkbox" v-model="settings.autoTransition">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <button class="btn btn-success" @click="applyTiming" :disabled="loading">
+                            应用
+                        </button>
+                    </div>
+
+                    <!-- 颜色设置 -->
+                    <div class="card">
+                        <h3>🎨 颜色设置</h3>
+                        <div class="form-group">
+                            <label>全局文字颜色</label>
+                            <div class="color-input-group">
+                                <input type="color" v-model="settings.colors.global">
+                                <input type="text" class="form-control" v-model="settings.colors.global" placeholder="#FFFFFF">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>时间颜色</label>
+                            <div class="color-input-group">
+                                <input type="color" v-model="settings.colors.time">
+                                <input type="text" class="form-control" v-model="settings.colors.time" placeholder="#00FF00">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>日期颜色</label>
+                            <div class="color-input-group">
+                                <input type="color" v-model="settings.colors.date">
+                                <input type="text" class="form-control" v-model="settings.colors.date" placeholder="#FFD700">
+                            </div>
+                        </div>
+                        <button class="btn btn-success" @click="applyColors" :disabled="loading">
+                            应用
+                        </button>
+                    </div>
+
+                    <!-- 设备控制 -->
+                    <div class="card">
+                        <h3>🔧 设备控制</h3>
+                        <button class="btn btn-danger" @click="rebootDevice" :disabled="loading">
+                            重启设备
+                        </button>
+                        <p style="margin-top: 10px; color: #6c757d; font-size: 12px;">
+                            ⚠️ 某些设置需要重启设备后才能生效
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    awtrixHost: localStorage.getItem('awtrixHost') || 'http://192.168.1.4',
+                    loading: false,
+                    currentSettings: null,
+                    statusMessage: {
+                        show: false,
+                        text: '',
+                        type: 'info'
+                    },
+                    customText: {
+                        text: '',
+                        color: '#FFFFFF',
+                        icon: null,
+                        repeat: true,
+                        hold: false,
+                        duration: 10
+                    },
+                    settings: {
+                        brightness: 100,
+                        timeMode: '1',
+                        apps: {
+                            time: true,
+                            date: true,
+                            temp: false,
+                            hum: false,
+                            bat: false
+                        },
+                        appTime: 7,
+                        scrollSpeed: 100,
+                        autoTransition: true,
+                        colors: {
+                            global: '#FFFFFF',
+                            time: '#00FF00',
+                            date: '#FFD700'
+                        }
+                    }
+                };
+            },
+            methods: {
+                saveConfig() {
+                    localStorage.setItem('awtrixHost', this.awtrixHost);
+                    this.showStatus('✓ 设备地址已保存', 'success');
+                },
+
+                showStatus(text, type = 'info') {
+                    this.statusMessage = { show: true, text, type };
+                    setTimeout(() => {
+                        this.statusMessage.show = false;
+                    }, 5000);
+                },
+
+                async applySettings(settings) {
+                    this.loading = true;
+                    try {
+                        const response = await fetch(`${this.awtrixHost}/api/settings`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(settings)
+                        });
+
+                        if (response.ok) {
+                            this.showStatus('✓ 设置已应用成功', 'success');
+                            await this.loadCurrentSettings();
+                            return true;
+                        } else {
+                            this.showStatus(`✗ 应用设置失败: ${response.status}`, 'error');
+                            return false;
+                        }
+                    } catch (error) {
+                        this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                        return false;
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async loadCurrentSettings() {
+                    this.loading = true;
+                    try {
+                        const response = await fetch(`${this.awtrixHost}/api/settings`);
+                        if (response.ok) {
+                            this.currentSettings = await response.json();
+                            this.syncSettingsFromCurrent();
+                            this.showStatus('✓ 设置已刷新', 'success');
+                        } else {
+                            this.showStatus('✗ 无法获取设置', 'error');
+                        }
+                    } catch (error) {
+                        this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                // 将颜色值转换为十六进制格式
+                convertColorToHex(color) {
+                    if (!color) return '#FFFFFF';
+
+                    // 如果已经是十六进制格式，直接返回
+                    if (typeof color === 'string' && color.startsWith('#')) {
+                        return color;
+                    }
+
+                    // 如果是十进制数值，转换为十六进制
+                    if (typeof color === 'number' || (typeof color === 'string' && !isNaN(color))) {
+                        const num = typeof color === 'number' ? color : parseInt(color);
+                        return '#' + num.toString(16).padStart(6, '0').toUpperCase();
+                    }
+
+                    return color;
+                },
+
+                syncSettingsFromCurrent() {
+                    if (!this.currentSettings) return;
+
+                    this.settings.brightness = this.currentSettings.BRI || 100;
+                    this.settings.timeMode = String(this.currentSettings.TMODE || 1);
+                    this.settings.apps.time = this.currentSettings.TIM !== false;
+                    this.settings.apps.date = this.currentSettings.DAT !== false;
+                    this.settings.apps.temp = this.currentSettings.TEMP || false;
+                    this.settings.apps.hum = this.currentSettings.HUM || false;
+                    this.settings.apps.bat = this.currentSettings.BAT || false;
+                    this.settings.appTime = this.currentSettings.ATIME || 7;
+                    this.settings.scrollSpeed = this.currentSettings.SSPEED || 100;
+                    this.settings.autoTransition = this.currentSettings.ATRANS !== false;
+
+                    // 转换颜色格式
+                    if (this.currentSettings.TCOL) {
+                        this.settings.colors.global = this.convertColorToHex(this.currentSettings.TCOL);
+                    }
+                    if (this.currentSettings.TIME_COL) {
+                        this.settings.colors.time = this.convertColorToHex(this.currentSettings.TIME_COL);
+                    }
+                    if (this.currentSettings.DATE_COL) {
+                        this.settings.colors.date = this.convertColorToHex(this.currentSettings.DATE_COL);
+                    }
+                },
+
+                async applyPreset(preset) {
+                    const presets = {
+                        simple_time: {
+                            TIM: true,
+                            DAT: true,
+                            TEMP: false,
+                            HUM: false,
+                            BAT: false,
+                            TMODE: 1,
+                            ATIME: 10,
+                            ATRANS: true
+                        },
+                        full_info: {
+                            TIM: true,
+                            DAT: true,
+                            TEMP: true,
+                            HUM: true,
+                            BAT: true,
+                            TMODE: 1,
+                            ATIME: 5,
+                            ATRANS: true
+                        },
+                        big_clock: {
+                            TIM: true,
+                            DAT: false,
+                            TEMP: false,
+                            HUM: false,
+                            BAT: false,
+                            TMODE: 5,
+                            ATRANS: false
+                        },
+                        colorful: {
+                            TIM: true,
+                            DAT: true,
+                            TEMP: true,
+                            HUM: false,
+                            BAT: false,
+                            TCOL: "#FFFFFF",
+                            TIME_COL: "#00FF00",
+                            DATE_COL: "#FFD700",
+                            TEMP_COL: "#FF6347",
+                            TMODE: 2,
+                            ATIME: 7,
+                            ATRANS: true
+                        }
+                    };
+
+                    if (presets[preset]) {
+                        await this.applySettings(presets[preset]);
+                    }
+                },
+
+                async applyBrightness() {
+                    const settings = {
+                        ABRI: false,  // 禁用自动亮度，避免设备卡死
+                        BRI: parseInt(this.settings.brightness)
+                    };
+                    await this.applySettings(settings);
+                },
+
+                async applyTimeMode() {
+                    const settings = {
+                        TMODE: parseInt(this.settings.timeMode)
+                    };
+                    await this.applySettings(settings);
+                },
+
+                async applyApps() {
+                    const settings = {
+                        TIM: this.settings.apps.time,
+                        DAT: this.settings.apps.date,
+                        TEMP: this.settings.apps.temp,
+                        HUM: this.settings.apps.hum,
+                        BAT: this.settings.apps.bat
+                    };
+                    await this.applySettings(settings);
+                },
+
+                async applyTiming() {
+                    const settings = {
+                        ATIME: parseInt(this.settings.appTime),
+                        SSPEED: parseInt(this.settings.scrollSpeed),
+                        ATRANS: this.settings.autoTransition
+                    };
+                    await this.applySettings(settings);
+                },
+
+                async applyColors() {
+                    const settings = {
+                        TCOL: this.settings.colors.global,
+                        TIME_COL: this.settings.colors.time,
+                        DATE_COL: this.settings.colors.date
+                    };
+                    await this.applySettings(settings);
+                },
+
+                async rebootDevice() {
+                    if (!confirm('确认要重启 AWTRIX 设备吗？')) return;
+
+                    this.loading = true;
+                    try {
+                        const response = await fetch(`${this.awtrixHost}/api/reboot`, {
+                            method: 'POST'
+                        });
+                        if (response.ok) {
+                            this.showStatus('✓ 设备正在重启，请等待约 30-60 秒', 'info');
+                        } else {
+                            this.showStatus('✗ 重启失败', 'error');
+                        }
+                    } catch (error) {
+                        this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async sendCustomText() {
+                    if (!this.customText.text) {
+                        this.showStatus('✗ 请输入要显示的文字', 'error');
+                        return;
+                    }
+
+                    this.loading = true;
+                    try {
+                        const payload = {
+                            text: this.customText.text,
+                            color: this.customText.color
+                        };
+
+                        // 如果有图标 ID，添加到 payload
+                        if (this.customText.icon) {
+                            payload.icon = this.customText.icon;
+                        }
+
+                        // 根据 hold 参数决定显示方式
+                        if (this.customText.hold) {
+                            // 一直显示模式：使用 hold 参数
+                            payload.hold = true;
+                        } else {
+                            // 定时显示模式：使用 duration 参数
+                            if (this.customText.duration > 0) {
+                                payload.duration = this.customText.duration;
+                            }
+                        }
+
+                        // 循环滚动设置
+                        if (this.customText.repeat) {
+                            payload.repeat = -1;
+                        }
+
+                        const response = await fetch(`${this.awtrixHost}/api/notify`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.ok) {
+                            if (this.customText.hold) {
+                                this.showStatus('✓ 文字已发送到设备（一直显示模式）', 'success');
+                            } else {
+                                this.showStatus('✓ 文字已发送到设备', 'success');
+                            }
+                        } else {
+                            this.showStatus(`✗ 发送失败: ${response.status}`, 'error');
+                        }
+                    } catch (error) {
+                        this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async clearCustomText() {
+                    this.loading = true;
+                    try {
+                        const response = await fetch(`${this.awtrixHost}/api/notify/dismiss`, {
+                            method: 'POST'
+                        });
+
+                        if (response.ok) {
+                            this.showStatus('✓ 已清除自定义显示', 'success');
+                        } else {
+                            this.showStatus('✗ 清除失败', 'error');
+                        }
+                    } catch (error) {
+                        this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            },
+            mounted() {
+                this.loadCurrentSettings();
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

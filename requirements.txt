@@ -1,3 +1,0 @@
-# AWTRIX 3 Demo 依赖包
-requests>=2.25.0
-Pillow>=9.0.0  # 用于创建自定义马里奥图标（仅 mario_jump_demo.py 需要）

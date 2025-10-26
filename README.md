@@ -1,277 +1,139 @@
-# AWTRIX 3 发送信息 Demo
+# AWTRIX 3 网页控制面板
 
-这是一个向本地 AWTRIX 3 服务器发送信息的 Python 演示项目。
+一个简洁易用的 AWTRIX 3 设备网页控制面板，通过浏览器即可完全控制你的 AWTRIX 显示设备。
 
-## 服务器信息
+## 功能特性
 
-- **AWTRIX 3 地址**: http://192.168.2.9/
+### 🎨 自定义文字显示
+- 发送自定义文字到设备
+- 支持颜色选择（色板 + 十六进制）
+- 可选图标显示（LaMetric 图标库）
+- 循环滚动控制
+- 持久显示模式
+- 自定义显示时长
 
-## ⚙️ 显示自定义工具
+### ⚡ 快速预设
+一键应用常用配置：
+- **简洁时间** - 仅显示时间和日期
+- **完整信息** - 显示所有系统信息（时间、日期、温度、湿度、电池）
+- **大号时钟** - 大字体时钟模式
+- **多彩显示** - 多种颜色的组合显示
 
-### 🎨 `customize_display.py` - 显示设置工具 ⭐ 新增
+### ⚙️ 自定义设置
+- **亮度控制** - 滑块调节 0-255 级亮度
+- **时间模式** - 7 种显示模式可选
+  - 时间 + 底部星期条
+  - 时间 + 日历 + 底部星期条
+  - 时间 + 日历 + 顶部星期条
+  - 时间 + 日历图标 + 底部星期条
+  - 时间 + 日历图标 + 顶部星期条
+  - 大号时钟
+  - 二进制时钟
+- **应用控制** - 开关各个内置应用（时间、日期、温度、湿度、电池）
+- **时间设置** - 应用显示时长、滚动速度、自动切换
+- **颜色设置** - 全局文字颜色、时间颜色、日期颜色
+- **设备控制** - 远程重启设备
 
-完整的交互式显示设置工具，可以自定义 AWTRIX 3 的显示内容。
+### 📊 实时监控
+- 查看当前设备设置
+- 刷新获取最新状态
+- 显示所有配置参数
 
-**功能**:
-- 快速预设（简洁时间、完整信息、大号时钟、多彩显示）
-- 调整亮度（自动/手动）
-- 更改时间显示模式（7 种模式）
-- 启用/禁用应用（时间、日期、温度、湿度、电池）
-- 自定义颜色（多种预设配色方案）
-- 时间和速度设置
+## 使用方法
 
-**使用方法**:
-```bash
-python3 customize_display.py
+### 1. 打开网页
+直接用浏览器打开 `awtrix_web_panel.html` 文件即可使用。
+
+### 2. 配置设备地址
+在页面顶部输入你的 AWTRIX 设备地址，例如：
+```
+http://192.168.1.4
 ```
 
-**查看你当前的设置**: 参考 `CURRENT_SETTINGS.md`
-**详细配置指南**: 参考 `CUSTOMIZE_GUIDE.md`
+地址会自动保存到浏览器本地存储，下次访问无需重新输入。
 
----
+### 3. 开始使用
+- 点击"刷新设置"按钮加载设备当前配置
+- 修改各项设置后点击对应的"应用"按钮
+- 在自定义文字区域输入内容并点击"发送显示"
 
-## 文件说明
+## 网络要求
 
-### 1. `simple_test.py` - 简单测试脚本
+### 局域网访问（推荐）
+如果你的电脑和 AWTRIX 设备在同一个局域网内：
+- ✅ 直接使用设备的局域网 IP 地址
+- ✅ 无需任何额外配置
+- ✅ 响应速度最快
 
-最简单的测试脚本，用于快速验证连接是否正常。发送一条彩虹效果的测试消息。
+### 远程访问
+如果需要从外网访问：
 
-**使用方法**:
-```bash
-python3 simple_test.py
-```
+#### 方案 1: MQTT 方式（推荐）
+通过公网 MQTT Broker 实现远程控制：
+1. 搭建或使用公网 MQTT Broker
+2. AWTRIX 设备连接到 MQTT Broker
+3. 通过 MQTT 协议发送命令
 
-### 2. `awtrix3_demo.py` - 完整演示脚本
+详见官方文档：[AWTRIX 3 MQTT API](https://github.com/blueforcer/awtrix3/blob/main/docs/api.md)
 
-包含多种发送信息方式的完整演示，包括:
-- 简单文本通知
-- 带图标和颜色的通知
-- 彩虹效果文本
-- 自定义应用
-- 指示器设置
+#### 方案 2: 端口映射
+- 在路由器上设置端口映射
+- 将 AWTRIX 设备的 HTTP 端口映射到公网
+- ⚠️ 注意安全风险
 
-**使用方法**:
-```bash
-python3 awtrix3_demo.py
-```
+#### 方案 3: VPN
+- 使用 VPN 连接到家庭网络
+- 通过局域网 IP 访问设备
 
-## 依赖安装
+## 配置文件说明
 
-```bash
-pip install requests
-```
-
-## API 使用说明
-
-### 1. 发送通知 ( Notify )
-
-发送一次性通知，显示后自动消失。
-
-**端点**: `POST /api/notify`
-
-**基本示例**:
-```python
-import requests
-
-url = "http://192.168.2.9/api/notify"
-payload = {
-    "text": "Hello World",
-    "duration": 5  # 显��� 5 秒
-}
-requests.post(url, json=payload)
-```
-
-**带图标和颜色**:
-```python
-payload = {
-    "text": "温度警告",
-    "icon": "i005",      # 图标 ID
-    "color": "#FF0000",  # 红色文本
-    "duration": 10
-}
-requests.post(url, json=payload)
-```
-
-**彩虹效果**:
-```python
-payload = {
-    "text": "Rainbow Text",
-    "rainbow": True,
-    "duration": 10
-}
-requests.post(url, json=payload)
-```
-
-### 2. 自定义应用 ( Custom App )
-
-创建持续显示的自定义应用，会在应用循环中显示。
-
-**端点**: `POST /api/custom?name=应用名称`
-
-**示例**:
-```python
-url = "http://192.168.2.9/api/custom"
-params = {"name": "myApp"}
-payload = {
-    "text": "室温 25°C",
-    "icon": "i001",
-    "color": "#00FF00"
-}
-requests.post(url, params=params, json=payload)
-```
-
-**删除自定义应用**:
-```python
-# 发送空 payload 即可删除
-requests.post(url, params={"name": "myApp"}, json={})
-```
-
-### 3. 设置指示器 ( Indicator )
-
-在屏幕右侧显示小型指示器。
-
-**端点**: `POST /api/indicator[1-3]`
-
-- `indicator1`: 右上角
-- `indicator2`: 右侧中间
-- `indicator3`: 右下角
-
-**示例**:
-```python
-# 红色闪烁指示器
-url = "http://192.168.2.9/api/indicator1"
-payload = {
-    "color": [255, 0, 0],  # RGB 红色
-    "blink": 500           # 500ms 闪烁间隔
-}
-requests.post(url, json=payload)
-
-# 隐藏指示器
-payload = {"color": "0"}  # 或 [0, 0, 0]
-requests.post(url, json=payload)
-```
-
-## 常用 JSON 参数说明
-
-| 参数 | 类型 | 说明 | 默认值 |
-|------|------|------|--------|
-| `text` | string | 要显示的文本 | - |
-| `icon` | string | 图标 ID (如 "i001") | - |
-| `color` | string/array | 文本颜色 (十六进制 "#FF0000" 或 RGB [255,0,0]) | - |
-| `rainbow` | boolean | 彩虹效果 (不能与 color 同时使用) | false |
-| `duration` | integer | 显示时长(秒) | 5 |
-| `background` | string/array | 背景颜色 | - |
-| `hold` | boolean | 保持通知直到手动关闭 | false |
-| `repeat` | integer | 文本滚动次数 | -1 (无限) |
-| `pushIcon` | integer | 图标移动方式 (0/1/2) | 0 |
-| `noScroll` | boolean | 禁用文本滚动 | false |
-| `scrollSpeed` | integer | 滚动速度百分比 | 100 |
-
-## 进阶用法
-
-### 发送进度条
-
-```python
-payload = {
-    "text": "下载中",
-    "progress": 75,           # 0-100
-    "progressC": "#00FF00",   # 进度条颜色
-    "progressBC": "#333333"   # 进度条背景色
+### config.json
+可选配置文件，格式：
+```json
+{
+  "awtrix_host": "http://192.168.1.4"
 }
 ```
 
-### 发送柱状图
+如果网页无法直接访问文件系统，可以忽略此文件，直接在网页中输入设备地址。
 
-```python
-payload = {
-    "text": "统计",
-    "bar": [5, 10, 15, 20, 15, 10, 5],  # 最多 16 个值
-    "color": "#FF0000"
-}
-```
+### config.json.template
+配置模板文件，复制为 `config.json` 并修改其中的 IP 地址。
 
-### 发送折线图
+## 技术架构
 
-```python
-payload = {
-    "line": [10, 20, 15, 25, 30, 25, 20],
-    "color": "#00FF00",
-    "autoscale": True  # 自动缩放
-}
-```
+- **纯前端实现** - 无需后端服务器
+- **Vue.js 3** - 响应式界面框架
+- **原生 Fetch API** - HTTP 请求
+- **localStorage** - 本地配置存储
+- **响应式设计** - 支持移动设备
 
-### 带声音的通知
+## 常见问题
 
-```python
-payload = {
-    "text": "新消息",
-    "sound": "alarm",    # RTTTL 文件名(不含扩展名)
-    "loopSound": False   # ��否循环播放
-}
-```
+### 无法连接设备？
+1. 检查设备地址是否正确
+2. 确保设备已开机并连接到网络
+3. 尝试在浏览器中访问 `http://设备IP/api/stats` 测试连接
 
-## 其他 API 端点
+### 设置无法生效？
+1. 点击"刷新设置"查看是否已应用
+2. 某些设置需要重启设备后生效
+3. 检查浏览器控制台是否有错误信息
 
-### 获取应用列表
-```bash
-curl http://192.168.2.9/api/loop
-```
+### 颜色显示不正确？
+- 使用十六进制格式（如 `#FF0000`）
+- 或使用色板选择器直接选择
 
-### 切换应用
-```bash
-# 下一个应用
-curl -X POST http://192.168.2.9/api/nextapp
+## 参考资料
 
-# 上一个应用
-curl -X POST http://192.168.2.9/api/previousapp
-
-# 切换到指定应用
-curl -X POST http://192.168.2.9/api/switch \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Time"}'
-```
-
-### 关闭/唤醒通知
-```bash
-# 关闭通知
-curl -X POST http://192.168.2.9/api/notify/dismiss
-```
-
-## 图标说明
-
-AWTRIX 3 支持多种图标:
-- 使用内置图标 ID: `"i001"`, `"i002"`, `"i003"` 等
-- 上传自定义 8x8 像素的图标到设备
-- 也可以使用 Base64 编码的 8x8 JPG 图片
-
-## 颜色格式
-
-支持两种颜色格式:
-1. **十六进制**: `"#FF0000"` (红色)
-2. **RGB 数组**: `[255, 0, 0]` (红色)
-
-## 故障排除
-
-### 1. 连接失败
-- 检查 AWTRIX 3 设备是否开机
-- 确认 IP 地址 `192.168.1.33` 是否正确
-- 确保设备和电脑在同一局域网
-
-### 2. 消息不显示
-- 检查 JSON 格式是否正确
-- 确认必填参数 (如 `text`) 已提供
-- 查看 AWTRIX 3 设备日志
-
-### 3. 图标不显示
-- 确认图标 ID 存在
-- 检查图标���件是否已上传到设备
-
-## 参考资源
-
-- [AWTRIX 3 官方文档](https://blueforcer.github.io/awtrix3/)
-- [AWTRIX 3 GitHub](https://github.com/blueforcer/awtrix3)
+- [AWTRIX 3 官方文档](https://github.com/blueforcer/awtrix3)
 - [AWTRIX 3 API 文档](https://github.com/blueforcer/awtrix3/blob/main/docs/api.md)
+- [LaMetric 图标库](https://developer.lametric.com/icons)
 
 ## 许可证
 
-本示例代码仅供学习和演示使用。
+本项目基于 AWTRIX 3 官方 API 开发，遵循 MIT 许可证。
+
+---
+
+**提示：** 此网页控制面板仅支持 HTTP API 方式控制设备。如需通过互联网远程控制，建议使用 MQTT 协议。
