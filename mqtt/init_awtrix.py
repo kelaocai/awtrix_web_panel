@@ -16,7 +16,7 @@ API_KEY = ""  # 如果设置了 API Key，在这里填写
 DEFAULT_SETTINGS = {
     # 启用内置应用
     "TIM": True,      # 时间应用
-    "DAT": True,      # 日期应用
+    "DAT": False,      # 日期应用
     "TEMP": False,    # 温度应用（如果有传感器可设为 True）
     "HUM": False,     # 湿度应用（如果有传感器可设为 True）
     "BAT": False,     # 电池应用（如果是电池供电可设为 True）
