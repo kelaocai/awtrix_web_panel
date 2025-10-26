@@ -134,7 +134,40 @@ curl http://localhost:8000/health
 
 4. 点击 **Save** 并重启设备
 
-### 5. 测试消息推送
+### 5. 初始化 AWTRIX 设备
+
+**重要：** 连接 MQTT 后，需要重新启用时钟应用，否则设备会一直等待 MQTT 消息。
+
+运行初始化脚本：
+
+```bash
+# 安装依赖（如果需要）
+pip3 install requests
+
+# 运行初始化脚本
+python3 init_awtrix.py
+```
+
+或者手动配置：
+
+```bash
+curl -X POST http://localhost:8000/settings \
+  -H "Content-Type: application/json" \
+  -d '{
+    "TIM": true,
+    "DAT": true,
+    "ATIME": 7,
+    "ATRANS": true
+  }'
+```
+
+**说明：**
+- `TIM: true` - 启用时间应用
+- `DAT: true` - 启用日期应用
+- `ATIME: 7` - 每个应用显示 7 秒
+- `ATRANS: true` - 启用自动切换
+
+### 6. 测试消息推送
 
 发送一条测试通知：
 
@@ -148,7 +181,7 @@ curl -X POST http://localhost:8000/notify \
   }'
 ```
 
-如果一切正常，AWTRIX 设备应该显示你发送的消息！
+如果一切正常，AWTRIX 设备应该显示你发送的消息，然后自动返回时钟界面！
 
 ## API 使用指南
 
@@ -453,6 +486,42 @@ docker compose restart mosquitto
 2. 检查防火墙是否开放 1883 端口
 3. 验证 AWTRIX 设备的 MQTT 配置是否正确
 4. 使用 MQTT 客户端工具测试连接（如 MQTT.fx）
+
+### AWTRIX 不显示时钟
+
+**问题**: 连接 MQTT 后，AWTRIX 设备不再显示默认时钟，只在收到消息时才显示
+
+**原因**:
+连接 MQTT 后，AWTRIX 会等待 MQTT 控制，默认应用可能被禁用。
+
+**解决方案**:
+
+**方法 1: 使用初始化脚本（推荐）**
+```bash
+cd mqtt
+python3 init_awtrix.py
+```
+
+**方法 2: 手动配置**
+```bash
+curl -X POST http://localhost:8000/settings \
+  -H "Content-Type: application/json" \
+  -d '{
+    "TIM": true,
+    "DAT": true,
+    "ATIME": 7,
+    "ATRANS": true
+  }'
+```
+
+**方法 3: 在 AWTRIX Web 界面配置**
+1. 访问 `http://设备IP`
+2. Settings → Apps
+3. 启用 Time App 和 Date App
+4. 启用 Auto Transition
+
+**验证**:
+发送测试消息后，设备应该显示消息，然后自动返回时钟界面。
 
 ### API 调用失败
 
