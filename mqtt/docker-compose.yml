@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Mosquitto MQTT Broker
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: awtrix-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"      # MQTT 端口
+      - "9001:9001"      # WebSocket 端口（可选）
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    networks:
+      - awtrix-network
+
+  # AWTRIX API 服务
+  awtrix-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: awtrix-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"      # API 端口
+    environment:
+      # MQTT Broker 配置
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 1883
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+
+      # AWTRIX 设备配置
+      AWTRIX_TOPIC_PREFIX: ${AWTRIX_TOPIC_PREFIX:-awtrix}
+
+      # API 配置
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      API_KEY: ${API_KEY:-}
+
+    depends_on:
+      - mosquitto
+    networks:
+      - awtrix-network
+
+networks:
+  awtrix-network:
+    driver: bridge
