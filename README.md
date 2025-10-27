@@ -4,12 +4,37 @@
 
 ## 项目组成
 
-- 🌐 **网页控制面板** - 浏览器直连设备，适合局域网使用
+- 🌐 **网页控制面板** - 双模式支持（HTTP 本地直连 / MQTT 远程控制）
 - 🔔 **MQTT 推送系统** - Docker 部署，支持远程消息推送和 API 调用
 
 ---
 
 ## 一、网页控制面板
+
+### 📂 文件位置
+
+所有网页控制面板相关文件位于 **`web_panel/`** 目录：
+
+```
+web_panel/
+├── awtrix_web_panel.html          # 标准版 - 本地网络使用
+├── awtrix_web_panel_offline.html  # 离线增强版 - 远程/不稳定网络
+└── README.md                       # 详细使用说明
+```
+
+### 🔌 双模式支持
+
+#### HTTP 模式（本地直连）
+- ✅ 适用于设备和电脑在同一局域网
+- ✅ 可以读取设备当前设置
+- ✅ 响应速度快
+- 使用文件：`awtrix_web_panel.html`（推荐）
+
+#### MQTT 模式（远程控制）
+- ✅ 可以远程控制（无需在同一网络）
+- ✅ 通过互联网访问
+- ✅ 支持多设备控制
+- 使用文件：`awtrix_web_panel_offline.html`（推荐）
 
 ### 功能特性
 
@@ -48,35 +73,32 @@
 - 刷新获取最新状态
 - 显示所有配置参数
 
-## 使用方法
+### 快速开始
 
-### 1. 打开网页
-直接用浏览器打开 `awtrix_web_panel.html` 文件即可使用。
+#### 本地网络使用（推荐新手）
 
-### 2. 配置设备地址
-在页面顶部输入你的 AWTRIX 设备地址，例如：
-```
-http://192.168.1.4
-```
+1. 用浏览器打开 `web_panel/awtrix_web_panel.html`
+2. 在页面顶部输入设备地址，例如：`http://192.168.1.4`
+3. 点击"刷新设置"加载设备配置
+4. 开始使用各项功能
 
-地址会自动保存到浏览器本地存储，下次访问无需重新输入。
+#### 远程访问使用
 
-### 3. 开始使用
-- 点击"刷新设置"按钮加载设备当前配置
-- 修改各项设置后点击对应的"应用"按钮
-- 在自定义文字区域输入内容并点击"发送显示"
+1. 用浏览器打开 `web_panel/awtrix_web_panel_offline.html`
+2. 切换连接模式开关到"MQTT (远程控制)"
+3. 填写 MQTT 服务器配置（需提前部署 MQTT 系统，见下文）
+4. 点击"连接 MQTT"建立连接
+5. 开始远程控制设备
 
-### 网络要求
+### 📖 详细文档
 
-网页控制面板适合局域网使用，如需远程访问请使用下面的 MQTT 推送系统。
+更多使用说明请查看：**[web_panel/README.md](web_panel/README.md)**
 
-### 技术架构
-
-- **纯前端实现** - 无需后端服务器
-- **Vue.js 3** - 响应式界面框架
-- **原生 Fetch API** - HTTP 请求
-- **localStorage** - 本地配置存储
-- **响应式设计** - 支持移动设备
+包含内容：
+- 两种文件版本的区别
+- HTTP/MQTT 模式详细配置
+- 所有功能的使用说明
+- 常见问题解答
 
 ---
 
@@ -161,13 +183,25 @@ curl -X POST http://localhost:8000/custom/weather \
 
 ### 网页控制面板
 
-**无法连接设备？**
+**无法加载网页（显示 Vue is not defined）？**
+1. 使用 `awtrix_web_panel_offline.html` 版本（支持多 CDN 备用）
+2. 检查网络连接
+3. 刷新页面重试
+
+**HTTP 模式无法连接设备？**
 1. 检查设备地址是否正确
 2. 确保设备已开机并连接到网络
-3. 尝试在浏览器中访问 `http://设备IP/api/stats` 测试连接
+3. 确认设备和电脑在同一局域网
+4. 尝试在浏览器中访问 `http://设备IP/api/stats` 测试连接
+
+**MQTT 模式连接失败？**
+1. 确认 MQTT 服务器地址正确（使用 WebSocket 协议：ws:// 或 wss://）
+2. 检查用户名和密码
+3. 确认 MQTT 主题前缀与设备端配置一致
+4. 查看浏览器控制台错误信息
 
 **设置无法生效？**
-1. 点击"刷新设置"查看是否已应用
+1. 点击"刷新设置"查看是否已应用（仅 HTTP 模式）
 2. 某些设置需要重启设备后生效
 3. 检查浏览器控制台是否有错误信息
 
@@ -198,24 +232,27 @@ curl -X POST http://localhost:8000/custom/weather \
 
 ```
 AWTRIX3/
-├── awtrix_web_panel.html       # 网页控制面板
-├── config.json                 # 设备配置
-├── config.json.template        # 配置模板
-├── mqtt/                       # MQTT 推送系统
-│   ├── docker-compose.yml      # Docker 编排配置
-│   ├── .env.template           # 环境变量模板
-│   ├── mosquitto/              # Mosquitto 配置
+├── web_panel/                      # 网页控制面板
+│   ├── awtrix_web_panel.html       # 标准版
+│   ├── awtrix_web_panel_offline.html  # 离线增强版
+│   └── README.md                   # 详细使用说明
+├── config.json                     # 设备配置
+├── config.json.template            # 配置模板
+├── mqtt/                           # MQTT 推送系统
+│   ├── docker-compose.yml          # Docker 编排配置
+│   ├── .env.template               # 环境变量模板
+│   ├── mosquitto/                  # Mosquitto 配置
 │   │   ├── config/
 │   │   ├── data/
 │   │   └── log/
-│   └── api/                    # API 服务
+│   └── api/                        # API 服务
 │       ├── Dockerfile
 │       ├── requirements.txt
 │       ├── main.py
 │       ├── mqtt_client.py
 │       └── config.py
 └── docs/
-    └── MQTT_SETUP.md           # MQTT 部署文档
+    └── MQTT_SETUP.md               # MQTT 部署文档
 ```
 
 ## 许可证
@@ -225,6 +262,7 @@ AWTRIX3/
 ---
 
 **选择适合你的方案：**
-- 💻 仅需局域网控制 → 使用网页控制面板
-- 🌍 需要远程访问控制 → 部署 MQTT 推送系统
-- 🚀 两者都想要 → 可以同时使用！
+- 💻 仅需本地网络控制 → 使用网页控制面板（HTTP 模式）
+- 🌍 需要远程访问控制 → 使用网页控制面板（MQTT 模式）+ 部署 MQTT 推送系统
+- 🤖 需要 API 集成 → 部署 MQTT 推送系统
+- 🚀 全功能使用 → 两者结合！
