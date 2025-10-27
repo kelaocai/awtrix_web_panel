@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AWTRIX 3 控制面板</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -331,6 +332,53 @@
                 font-size: 1.8em;
             }
         }
+
+        /* MQTT 连接状态指示器 */
+        .connection-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        .connection-status.connected {
+            background-color: #28a745;
+        }
+
+        .connection-status.disconnected {
+            background-color: #dc3545;
+        }
+
+        .connection-status.connecting {
+            background-color: #ffc107;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .mode-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mode-toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+        }
     </style>
 </head>
 <body>
@@ -349,7 +397,69 @@
                     v-model="awtrixHost"
                     placeholder="请输入 AWTRIX 设备地址，例如: http://192.168.1.4"
                     @blur="saveConfig"
+                    v-if="connectionMode === 'http'"
                 >
+            </div>
+
+            <!-- 连接模式切换 -->
+            <div class="mode-toggle">
+                <div class="mode-toggle-label">
+                    <strong>🔌 连接模式</strong>
+                    <span v-if="connectionMode === 'http'">HTTP (本地直连)</span>
+                    <span v-else>MQTT (远程控制)</span>
+                    <span :class="['connection-status', mqttStatus]" v-if="connectionMode === 'mqtt'"></span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" v-model="useMqtt" @change="toggleConnectionMode">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <!-- MQTT 配置 -->
+            <div class="config-notice" v-if="connectionMode === 'mqtt'">
+                <strong>🌐 MQTT 服务器配置</strong>
+                <input
+                    type="text"
+                    v-model="mqttConfig.host"
+                    placeholder="MQTT 服务器地址，例如: ws://39.108.65.25:9001"
+                    @blur="saveMqttConfig"
+                    style="margin-top: 10px;"
+                >
+                <input
+                    type="text"
+                    v-model="mqttConfig.username"
+                    placeholder="MQTT 用户名"
+                    @blur="saveMqttConfig"
+                    style="margin-top: 10px;"
+                >
+                <input
+                    type="password"
+                    v-model="mqttConfig.password"
+                    placeholder="MQTT 密码"
+                    @blur="saveMqttConfig"
+                    style="margin-top: 10px;"
+                >
+                <input
+                    type="text"
+                    v-model="mqttConfig.topic"
+                    placeholder="MQTT 主题前缀，例如: awtrix"
+                    @blur="saveMqttConfig"
+                    style="margin-top: 10px;"
+                >
+                <div style="margin-top: 10px;">
+                    <button class="btn btn-primary" @click="connectMqtt" v-if="mqttStatus !== 'connected'" :disabled="mqttStatus === 'connecting'">
+                        {{ mqttStatus === 'connecting' ? '连接中...' : '连接 MQTT' }}
+                    </button>
+                    <button class="btn btn-danger" @click="disconnectMqtt" v-else>
+                        断开连接
+                    </button>
+                    <span style="margin-left: 10px; font-size: 12px;">
+                        状态:
+                        <span v-if="mqttStatus === 'connected'" style="color: #28a745;">✓ 已连接</span>
+                        <span v-else-if="mqttStatus === 'connecting'" style="color: #ffc107;">⏳ 连接中</span>
+                        <span v-else style="color: #dc3545;">✗ 未连接</span>
+                    </span>
+                </div>
             </div>
 
             <!-- 状态消息 -->
@@ -655,7 +765,23 @@
         createApp({
             data() {
                 return {
+                    // HTTP 配置
                     awtrixHost: localStorage.getItem('awtrixHost') || 'http://192.168.1.4',
+
+                    // 连接模式
+                    useMqtt: localStorage.getItem('useMqtt') === 'true' || false,
+                    connectionMode: localStorage.getItem('useMqtt') === 'true' ? 'mqtt' : 'http',
+
+                    // MQTT 配置
+                    mqttConfig: {
+                        host: localStorage.getItem('mqttHost') || 'ws://39.108.65.25:9001',
+                        username: localStorage.getItem('mqttUsername') || '',
+                        password: localStorage.getItem('mqttPassword') || '',
+                        topic: localStorage.getItem('mqttTopic') || 'awtrix'
+                    },
+                    mqttClient: null,
+                    mqttStatus: 'disconnected', // disconnected, connecting, connected
+
                     loading: false,
                     currentSettings: null,
                     statusMessage: {
@@ -698,6 +824,116 @@
                     this.showStatus('✓ 设备地址已保存', 'success');
                 },
 
+                saveMqttConfig() {
+                    localStorage.setItem('mqttHost', this.mqttConfig.host);
+                    localStorage.setItem('mqttUsername', this.mqttConfig.username);
+                    localStorage.setItem('mqttPassword', this.mqttConfig.password);
+                    localStorage.setItem('mqttTopic', this.mqttConfig.topic);
+                    this.showStatus('✓ MQTT 配置已保存', 'success');
+                },
+
+                toggleConnectionMode() {
+                    this.connectionMode = this.useMqtt ? 'mqtt' : 'http';
+                    localStorage.setItem('useMqtt', this.useMqtt);
+
+                    if (this.connectionMode === 'mqtt' && this.mqttStatus === 'disconnected') {
+                        this.showStatus('💡 请配置 MQTT 并点击"连接 MQTT"', 'info');
+                    } else if (this.connectionMode === 'http' && this.mqttStatus === 'connected') {
+                        this.disconnectMqtt();
+                    }
+                },
+
+                connectMqtt() {
+                    if (!this.mqttConfig.host) {
+                        this.showStatus('✗ 请输入 MQTT 服务器地址', 'error');
+                        return;
+                    }
+
+                    this.mqttStatus = 'connecting';
+                    this.showStatus('⏳ 正在连接 MQTT...', 'info');
+
+                    try {
+                        // 配置 MQTT 客户端选项
+                        const options = {
+                            clean: true,
+                            connectTimeout: 10000,
+                            clientId: 'awtrix_web_' + Math.random().toString(16).substr(2, 8),
+                        };
+
+                        // 如果有用户名和密码
+                        if (this.mqttConfig.username) {
+                            options.username = this.mqttConfig.username;
+                            options.password = this.mqttConfig.password;
+                        }
+
+                        // 连接到 MQTT Broker
+                        this.mqttClient = mqtt.connect(this.mqttConfig.host, options);
+
+                        // 连接成功
+                        this.mqttClient.on('connect', () => {
+                            this.mqttStatus = 'connected';
+                            this.showStatus('✓ MQTT 连接成功', 'success');
+                            console.log('MQTT 已连接');
+                        });
+
+                        // 连接错误
+                        this.mqttClient.on('error', (error) => {
+                            this.mqttStatus = 'disconnected';
+                            this.showStatus(`✗ MQTT 连接失败: ${error.message}`, 'error');
+                            console.error('MQTT 错误:', error);
+                        });
+
+                        // 连接断开
+                        this.mqttClient.on('close', () => {
+                            if (this.mqttStatus === 'connected') {
+                                this.mqttStatus = 'disconnected';
+                                this.showStatus('⚠️ MQTT 连接已断开', 'error');
+                            }
+                        });
+
+                        // 接收消息（可选）
+                        this.mqttClient.on('message', (topic, message) => {
+                            console.log('收到 MQTT 消息:', topic, message.toString());
+                        });
+
+                    } catch (error) {
+                        this.mqttStatus = 'disconnected';
+                        this.showStatus(`✗ MQTT 连接失败: ${error.message}`, 'error');
+                        console.error('MQTT 连接错误:', error);
+                    }
+                },
+
+                disconnectMqtt() {
+                    if (this.mqttClient) {
+                        this.mqttClient.end();
+                        this.mqttClient = null;
+                    }
+                    this.mqttStatus = 'disconnected';
+                    this.showStatus('✓ MQTT 已断开', 'info');
+                },
+
+                // 发送 MQTT 消息
+                publishMqtt(topic, payload) {
+                    return new Promise((resolve, reject) => {
+                        if (this.mqttStatus !== 'connected') {
+                            reject(new Error('MQTT 未连接'));
+                            return;
+                        }
+
+                        const fullTopic = `${this.mqttConfig.topic}/${topic}`;
+                        const message = JSON.stringify(payload);
+
+                        this.mqttClient.publish(fullTopic, message, { qos: 0 }, (error) => {
+                            if (error) {
+                                reject(error);
+                            } else {
+                                console.log('MQTT 消息已发送:', fullTopic, message);
+                                resolve();
+                            }
+                        });
+                    });
+                },
+
                 showStatus(text, type = 'info') {
                     this.statusMessage = { show: true, text, type };
                     setTimeout(() => {
@@ -708,21 +944,29 @@
                 async applySettings(settings) {
                     this.loading = true;
                     try {
-                        const response = await fetch(`${this.awtrixHost}/api/settings`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify(settings)
-                        });
-
-                        if (response.ok) {
-                            this.showStatus('✓ 设置已应用成功', 'success');
-                            await this.loadCurrentSettings();
+                        if (this.connectionMode === 'mqtt') {
+                            // MQTT 模式
+                            await this.publishMqtt('settings', settings);
+                            this.showStatus('✓ 设置已通过 MQTT 发送', 'success');
                             return true;
                         } else {
-                            this.showStatus(`✗ 应用设置失败: ${response.status}`, 'error');
-                            return false;
+                            // HTTP 模式
+                            const response = await fetch(`${this.awtrixHost}/api/settings`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify(settings)
+                            });
+
+                            if (response.ok) {
+                                this.showStatus('✓ 设置已应用成功', 'success');
+                                await this.loadCurrentSettings();
+                                return true;
+                            } else {
+                                this.showStatus(`✗ 应用设置失败: ${response.status}`, 'error');
+                                return false;
+                            }
                         }
                     } catch (error) {
                         this.showStatus(`✗ 错误: ${error.message}`, 'error');
@@ -733,6 +977,11 @@
                 },
 
                 async loadCurrentSettings() {
+                    if (this.connectionMode === 'mqtt') {
+                        this.showStatus('💡 MQTT 模式不支持读取设置', 'info');
+                        return;
+                    }
+
                     this.loading = true;
                     try {
                         const response = await fetch(`${this.awtrixHost}/api/settings`);
@@ -944,22 +1193,33 @@
                             payload.repeat = -1;
                         }
 
-                        const response = await fetch(`${this.awtrixHost}/api/notify`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify(payload)
-                        });
-
-                        if (response.ok) {
+                        if (this.connectionMode === 'mqtt') {
+                            // MQTT 模式
+                            await this.publishMqtt('notify', payload);
                             if (this.customText.hold) {
-                                this.showStatus('✓ 文字已发送到设备（一直显示模式）', 'success');
+                                this.showStatus('✓ 文字已通过 MQTT 发送（一直显示模式）', 'success');
                             } else {
-                                this.showStatus('✓ 文字已发送到设备', 'success');
+                                this.showStatus('✓ 文字已通过 MQTT 发送', 'success');
                             }
                         } else {
-                            this.showStatus(`✗ 发送失败: ${response.status}`, 'error');
+                            // HTTP 模式
+                            const response = await fetch(`${this.awtrixHost}/api/notify`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify(payload)
+                            });
+
+                            if (response.ok) {
+                                if (this.customText.hold) {
+                                    this.showStatus('✓ 文字已发送到设备（一直显示模式）', 'success');
+                                } else {
+                                    this.showStatus('✓ 文字已发送到设备', 'success');
+                                }
+                            } else {
+                                this.showStatus(`✗ 发送失败: ${response.status}`, 'error');
+                            }
                         }
                     } catch (error) {
                         this.showStatus(`✗ 错误: ${error.message}`, 'error');
@@ -971,14 +1231,21 @@
                 async clearCustomText() {
                     this.loading = true;
                     try {
-                        const response = await fetch(`${this.awtrixHost}/api/notify/dismiss`, {
-                            method: 'POST'
-                        });
-
-                        if (response.ok) {
-                            this.showStatus('✓ 已清除自定义显示', 'success');
+                        if (this.connectionMode === 'mqtt') {
+                            // MQTT 模式
+                            await this.publishMqtt('notify/dismiss', {});
+                            this.showStatus('✓ 已通过 MQTT 清除自定义显示', 'success');
                         } else {
-                            this.showStatus('✗ 清除失败', 'error');
+                            // HTTP 模式
+                            const response = await fetch(`${this.awtrixHost}/api/notify/dismiss`, {
+                                method: 'POST'
+                            });
+
+                            if (response.ok) {
+                                this.showStatus('✓ 已清除自定义显示', 'success');
+                            } else {
+                                this.showStatus('✗ 清除失败', 'error');
+                            }
                         }
                     } catch (error) {
                         this.showStatus(`✗ 错误: ${error.message}`, 'error');
@@ -988,7 +1255,19 @@
                 }
             },
             mounted() {
-                this.loadCurrentSettings();
+                // 只在 HTTP 模式下自动加载设置
+                if (this.connectionMode === 'http') {
+                    this.loadCurrentSettings();
+                } else if (this.connectionMode === 'mqtt' && this.mqttConfig.host) {
+                    // MQTT 模式下，如果已配置，显示提示
+                    this.showStatus('💡 MQTT 模式已启用，请点击"连接 MQTT"按钮', 'info');
+                }
+            },
+            beforeUnmount() {
+                // 组件销毁前断开 MQTT 连接
+                if (this.mqttClient) {
+                    this.mqttClient.end();
+                }
             }
         }).mount('#app');
     </script>
