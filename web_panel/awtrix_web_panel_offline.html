@@ -132,10 +132,10 @@
                 }
 
                 updateStatus('正在初始化界面...');
-                
-                // 注入应用 HTML 和样式
-                document.getElementById('app').innerHTML = `
-                    <style>
+
+                // 先注入样式到 head (避免 innerHTML 中的 style 标签不生效)
+                const styleElement = document.createElement('style');
+                styleElement.textContent = `
                         * { margin: 0; padding: 0; box-sizing: border-box; }
                         body {
                             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -375,8 +375,11 @@
                             .grid { grid-template-columns: 1fr; }
                             .header h1 { font-size: 1.8em; }
                         }
-                    </style>
-                    
+                `;
+                document.head.appendChild(styleElement);
+
+                // 注入 HTML 结构
+                document.getElementById('app').innerHTML = `
                     <div class="container">
                         <div class="header">
                             <h1>🎨 AWTRIX 3 控制面板</h1>
@@ -720,7 +723,7 @@
                                 });
                                 this.mqttClient.on('error', (error) => {
                                     this.mqttStatus = 'disconnected';
-                                    this.showStatus(\`✗ MQTT 连接失败: \${error.message}\`, 'error');
+                                    this.showStatus(`✗ MQTT 连接失败: ${error.message}`, 'error');
                                 });
                                 this.mqttClient.on('close', () => {
                                     if (this.mqttStatus === 'connected') {
@@ -730,7 +733,7 @@
                                 });
                             } catch (error) {
                                 this.mqttStatus = 'disconnected';
-                                this.showStatus(\`✗ MQTT 连接失败: \${error.message}\`, 'error');
+                                this.showStatus(`✗ MQTT 连接失败: ${error.message}`, 'error');
                             }
                         },
                         disconnectMqtt() {
@@ -747,7 +750,7 @@
                                     reject(new Error('MQTT 未连接'));
                                     return;
                                 }
-                                const fullTopic = \`\${this.mqttConfig.topic}/\${topic}\`;
+                                const fullTopic = `${this.mqttConfig.topic}/${topic}`;
                                 const message = JSON.stringify(payload);
                                 this.mqttClient.publish(fullTopic, message, { qos: 0 }, (error) => {
                                     if (error) {
@@ -770,7 +773,7 @@
                                     this.showStatus('✓ 设置已通过 MQTT 发送', 'success');
                                     return true;
                                 } else {
-                                    const response = await fetch(\`\${this.awtrixHost}/api/settings\`, {
+                                    const response = await fetch(`${this.awtrixHost}/api/settings`, {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify(settings)
@@ -780,12 +783,12 @@
                                         await this.loadCurrentSettings();
                                         return true;
                                     } else {
-                                        this.showStatus(\`✗ 应用设置失败: \${response.status}\`, 'error');
+                                        this.showStatus(`✗ 应用设置失败: ${response.status}`, 'error');
                                         return false;
                                     }
                                 }
                             } catch (error) {
-                                this.showStatus(\`✗ 错误: \${error.message}\`, 'error');
+                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
                                 return false;
                             } finally {
                                 this.loading = false;
@@ -798,7 +801,7 @@
                             }
                             this.loading = true;
                             try {
-                                const response = await fetch(\`\${this.awtrixHost}/api/settings\`);
+                                const response = await fetch(`${this.awtrixHost}/api/settings`);
                                 if (response.ok) {
                                     this.currentSettings = await response.json();
                                     this.syncSettingsFromCurrent();
@@ -807,7 +810,7 @@
                                     this.showStatus('✗ 无法获取设置', 'error');
                                 }
                             } catch (error) {
-                                this.showStatus(\`✗ 错误: \${error.message}\`, 'error');
+                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
                             } finally {
                                 this.loading = false;
                             }
@@ -885,14 +888,14 @@
                             if (!confirm('确认要重启 AWTRIX 设备吗？')) return;
                             this.loading = true;
                             try {
-                                const response = await fetch(\`\${this.awtrixHost}/api/reboot\`, { method: 'POST' });
+                                const response = await fetch(`${this.awtrixHost}/api/reboot`, { method: 'POST' });
                                 if (response.ok) {
                                     this.showStatus('✓ 设备正在重启，请等待约 30-60 秒', 'info');
                                 } else {
                                     this.showStatus('✗ 重启失败', 'error');
                                 }
                             } catch (error) {
-                                this.showStatus(\`✗ 错误: \${error.message}\`, 'error');
+                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
                             } finally {
                                 this.loading = false;
                             }
@@ -914,21 +917,21 @@
                                 if (this.customText.repeat) payload.repeat = -1;
                                 if (this.connectionMode === 'mqtt') {
                                     await this.publishMqtt('notify', payload);
-                                    this.showStatus(\`✓ 文字已通过 MQTT 发送\${this.customText.hold ? '（一直显示模式）' : ''}\`, 'success');
+                                    this.showStatus(`✓ 文字已通过 MQTT 发送${this.customText.hold ? '（一直显示模式）' : ''}`, 'success');
                                 } else {
-                                    const response = await fetch(\`\${this.awtrixHost}/api/notify\`, {
+                                    const response = await fetch(`${this.awtrixHost}/api/notify`, {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify(payload)
                                     });
                                     if (response.ok) {
-                                        this.showStatus(\`✓ 文字已发送到设备\${this.customText.hold ? '（一直显示模式）' : ''}\`, 'success');
+                                        this.showStatus(`✓ 文字已发送到设备${this.customText.hold ? '（一直显示模式）' : ''}`, 'success');
                                     } else {
-                                        this.showStatus(\`✗ 发送失败: \${response.status}\`, 'error');
+                                        this.showStatus(`✗ 发送失败: ${response.status}`, 'error');
                                     }
                                 }
                             } catch (error) {
-                                this.showStatus(\`✗ 错误: \${error.message}\`, 'error');
+                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
                             } finally {
                                 this.loading = false;
                             }
@@ -940,7 +943,7 @@
                                     await this.publishMqtt('notify/dismiss', {});
                                     this.showStatus('✓ 已通过 MQTT 清除自定义显示', 'success');
                                 } else {
-                                    const response = await fetch(\`\${this.awtrixHost}/api/notify/dismiss\`, { method: 'POST' });
+                                    const response = await fetch(`${this.awtrixHost}/api/notify/dismiss`, { method: 'POST' });
                                     if (response.ok) {
                                         this.showStatus('✓ 已清除自定义显示', 'success');
                                     } else {
@@ -948,7 +951,7 @@
                                     }
                                 }
                             } catch (error) {
-                                this.showStatus(\`✗ 错误: \${error.message}\`, 'error');
+                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
                             } finally {
                                 this.loading = false;
                             }
