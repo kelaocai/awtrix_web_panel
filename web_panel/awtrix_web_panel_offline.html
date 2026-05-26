@@ -404,10 +404,15 @@
                                 <span v-else>MQTT (远程控制)</span>
                                 <span :class="['connection-status', mqttStatus]" v-if="connectionMode === 'mqtt'"></span>
                             </div>
-                            <label class="switch">
-                                <input type="checkbox" v-model="useMqtt" @change="toggleConnectionMode">
-                                <span class="slider"></span>
-                            </label>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span v-if="connectionMode === 'http'" style="font-size: 12px; opacity: 0.8;">
+                                    设备: {{ awtrixHost }}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" v-model="useMqtt" @change="toggleConnectionMode">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="config-notice" v-if="connectionMode === 'mqtt'">
@@ -512,7 +517,13 @@
                                         日期: {{ currentSettings.DAT ? '✓' : '✗' }} |
                                         温度: {{ currentSettings.TEMP ? '✓' : '✗' }} |
                                         湿度: {{ currentSettings.HUM ? '✓' : '✗' }} |
-                                        电池: {{ currentSettings.BAT ? '✓' : '✗' }}
+                                        电池: {{ currentSettings.BAT ? '✓' : '✗' }} |
+                                        倒计时: {{ currentSettings.COUNT ? '✓' : '✗' }}
+                                    </div>
+                                    <div v-if="currentSettings.COUNT" class="settings-item">
+                                        倒计时目标: {{ currentSettings.CDATE || 'N/A' }} |
+                                        图标: {{ currentSettings.CICON || 'N/A' }} |
+                                        文字颜色: {{ currentSettings.COUNT_COL === 0 || currentSettings.COUNT_COL === '0' ? '全局' : (currentSettings.COUNT_COL || 'N/A') }}
                                     </div>
                                 </div>
                             </div>
@@ -585,6 +596,43 @@
                                         </label>
                                     </div>
                                     <button class="btn btn-success" @click="applyApps" :disabled="loading">应用</button>
+                                </div>
+                                <div class="card">
+                                    <h3>📅 倒计时应用</h3>
+                                    <div class="switch-group">
+                                        <label>启用倒计时</label>
+                                        <label class="switch">
+                                            <input type="checkbox" v-model="settings.countdown.enabled">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    <template v-if="settings.countdown.enabled">
+                                        <div class="form-group">
+                                            <label>目标日期 (YYYY-MM-DD)</label>
+                                            <input type="date" class="form-control" v-model="settings.countdown.date">
+                                            <p style="color: #6c757d; font-size: 12px; margin-top: 5px;">💡 按设备本地日期计算剩余天数，目标日当天显示 0</p>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>图标 ID 或文件名（不含扩展名）</label>
+                                            <input type="text" class="form-control" v-model="settings.countdown.icon" placeholder="例如: 1234">
+                                            <p style="color: #6c757d; font-size: 12px; margin-top: 5px;">💡 对应 /ICONS/1234.jpg 或 .gif，缺失时仍显示日期与天数</p>
+                                        </div>
+                                        <div class="switch-group">
+                                            <label>使用全局文字颜色</label>
+                                            <label class="switch">
+                                                <input type="checkbox" v-model="settings.countdown.useGlobalColor">
+                                                <span class="slider"></span>
+                                            </label>
+                                        </div>
+                                        <div class="form-group" v-if="!settings.countdown.useGlobalColor">
+                                            <label>倒计时文字颜色</label>
+                                            <div class="color-input-group">
+                                                <input type="color" v-model="settings.countdown.color">
+                                                <input type="text" class="form-control" v-model="settings.countdown.color" placeholder="#FFFFFF">
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <button class="btn btn-success" @click="applyCountdown" :disabled="loading">应用</button>
                                 </div>
                                 <div class="card">
                                     <h3>⏱️ 时间设置</h3>
@@ -670,11 +718,18 @@
                             settings: {
                                 brightness: 100,
                                 timeMode: '1',
-                                apps: { time: true, date: true, temp: false, hum: false, bat: false },
+                                apps: { time: true, date: false, temp: false, hum: false, bat: false },
                                 appTime: 7,
                                 scrollSpeed: 100,
                                 autoTransition: true,
-                                colors: { global: '#FFFFFF', time: '#00FF00', date: '#FFD700' }
+                                colors: { global: '#FFFFFF', time: '#00FF00', date: '#FFD700' },
+                                countdown: {
+                                    enabled: false,
+                                    date: '',
+                                    icon: '',
+                                    useGlobalColor: true,
+                                    color: '#FFFFFF'
+                                }
                             }
                         };
                     },
@@ -805,12 +860,12 @@
                                 if (response.ok) {
                                     this.currentSettings = await response.json();
                                     this.syncSettingsFromCurrent();
-                                    this.showStatus('✓ 设置已刷新', 'success');
+                                    this.showStatus(`✓ 已连接设备: ${this.awtrixHost}`, 'success');
                                 } else {
                                     this.showStatus('✗ 无法获取设置', 'error');
                                 }
                             } catch (error) {
-                                this.showStatus(`✗ 错误: ${error.message}`, 'error');
+                                this.showStatus(`✗ 无法连接到: ${this.awtrixHost}`, 'error');
                             } finally {
                                 this.loading = false;
                             }
@@ -845,13 +900,22 @@
                             if (this.currentSettings.DATE_COL) {
                                 this.settings.colors.date = this.convertColorToHex(this.currentSettings.DATE_COL);
                             }
+                            this.settings.countdown.enabled = this.currentSettings.COUNT || false;
+                            this.settings.countdown.date = this.currentSettings.CDATE || '';
+                            this.settings.countdown.icon = this.currentSettings.CICON ? String(this.currentSettings.CICON) : '';
+                            if (this.currentSettings.COUNT_COL === 0 || this.currentSettings.COUNT_COL === '0') {
+                                this.settings.countdown.useGlobalColor = true;
+                            } else if (this.currentSettings.COUNT_COL) {
+                                this.settings.countdown.useGlobalColor = false;
+                                this.settings.countdown.color = this.convertColorToHex(this.currentSettings.COUNT_COL);
+                            }
                         },
                         async applyPreset(preset) {
                             const presets = {
-                                simple_time: { TIM: true, DAT: true, TEMP: false, HUM: false, BAT: false, TMODE: 1, ATIME: 10, ATRANS: true },
-                                full_info: { TIM: true, DAT: true, TEMP: true, HUM: true, BAT: true, TMODE: 1, ATIME: 5, ATRANS: true },
+                                simple_time: { TIM: true, DAT: false, TEMP: false, HUM: false, BAT: false, TMODE: 1, ATIME: 10, ATRANS: true },
+                                full_info: { TIM: true, DAT: false, TEMP: true, HUM: true, BAT: true, TMODE: 1, ATIME: 5, ATRANS: true },
                                 big_clock: { TIM: true, DAT: false, TEMP: false, HUM: false, BAT: false, TMODE: 5, ATRANS: false },
-                                colorful: { TIM: true, DAT: true, TEMP: true, HUM: false, BAT: false, TCOL: "#FFFFFF", TIME_COL: "#00FF00", DATE_COL: "#FFD700", TEMP_COL: "#FF6347", TMODE: 2, ATIME: 7, ATRANS: true }
+                                colorful: { TIM: true, DAT: false, TEMP: true, HUM: false, BAT: false, TCOL: "#FFFFFF", TIME_COL: "#00FF00", DATE_COL: "#FFD700", TEMP_COL: "#FF6347", TMODE: 2, ATIME: 7, ATRANS: true }
                             };
                             if (presets[preset]) await this.applySettings(presets[preset]);
                         },
@@ -869,6 +933,21 @@
                                 HUM: this.settings.apps.hum,
                                 BAT: this.settings.apps.bat
                             });
+                        },
+                        async applyCountdown() {
+                            const payload = { COUNT: this.settings.countdown.enabled };
+                            if (this.settings.countdown.enabled) {
+                                if (!this.settings.countdown.date) {
+                                    this.showStatus('✗ 请设置目标日期', 'error');
+                                    return;
+                                }
+                                payload.CDATE = this.settings.countdown.date;
+                                if (this.settings.countdown.icon) {
+                                    payload.CICON = this.settings.countdown.icon;
+                                }
+                                payload.COUNT_COL = this.settings.countdown.useGlobalColor ? '0' : this.settings.countdown.color;
+                            }
+                            await this.applySettings(payload);
                         },
                         async applyTiming() {
                             await this.applySettings({

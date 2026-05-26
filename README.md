@@ -4,6 +4,9 @@
 
 ## 项目组成
 
+- 来源于 B 站视频:https://www.bilibili.com/video/BV1qRf6YeEXm
+
+
 - 🌐 **网页控制面板** - 双模式支持（HTTP 本地直连 / MQTT 远程控制）
 - 🔔 **MQTT 推送系统** - Docker 部署，支持远程消息推送和 API 调用
 
@@ -33,7 +36,7 @@ web_panel/
 #### MQTT 模式（远程控制）
 - ✅ 可以远程控制（无需在同一网络）
 - ✅ 通过互联网访问
-- ✅ 支持多设备控制
+- ✅ 支持多设备控制 
 - 使用文件：`awtrix_web_panel_offline.html`（推荐）
 
 ### 功能特性
