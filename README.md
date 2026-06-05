@@ -9,6 +9,21 @@ It provides a browser-based control panel for direct HTTP control on your LAN an
 an MQTT-based path for remote control through a self-hosted Mosquitto broker and
 FastAPI service.
 
+## Screenshot and Quick Guide
+
+The screenshot below is captured from the real web panel and annotated with the
+main setup flow. The local device address shown in the example is
+`http://192.168.2.183`.
+
+![Annotated awtrix_web_panel screenshot](docs/assets/awtrix_web_panel_guide.png)
+
+Quick flow:
+
+1. Enter the AWTRIX device URL.
+2. Keep HTTP mode for local LAN control, or switch to MQTT for remote control.
+3. Type the message, choose color/icon/duration, then send it to the device.
+4. Use presets and settings cards for common clock layouts and brightness.
+
 ## Features
 
 - Browser control panel for AWTRIX 3 devices.
@@ -51,7 +66,7 @@ Open `web_panel/awtrix_web_panel_offline.html` in a browser.
 For local network control:
 
 1. Select HTTP mode.
-2. Enter your AWTRIX device URL, for example `http://192.168.1.4`.
+2. Enter your AWTRIX device URL, for example `http://192.168.2.183`.
 3. Refresh settings and use the controls.
 
 For remote MQTT control:
