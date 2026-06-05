@@ -101,7 +101,7 @@
                 • 防火墙或代理阻止<br><br>
                 <strong>解决方案：</strong><br>
                 1. 检查网络连接，确保可以访问互联网<br>
-                2. 如果在本地网络使用，请使用原版：awtrix_web_panel.html<br>
+                2. 如果在本地网络使用，也可以继续使用 HTTP 模式直连设备<br>
                 3. 刷新页面重新尝试加载
             `;
             errorDiv.style.display = 'block';
@@ -417,7 +417,7 @@
 
                         <div class="config-notice" v-if="connectionMode === 'mqtt'">
                             <strong>🌐 MQTT 服务器配置</strong>
-                            <input type="text" v-model="mqttConfig.host" placeholder="MQTT 服务器地址，例如: ws://39.108.65.25:9001" @blur="saveMqttConfig" style="margin-top: 10px;">
+                            <input type="text" v-model="mqttConfig.host" placeholder="MQTT 服务器地址，例如: ws://your-server.example.com:9001" @blur="saveMqttConfig" style="margin-top: 10px;">
                             <input type="text" v-model="mqttConfig.username" placeholder="MQTT 用户名" @blur="saveMqttConfig" style="margin-top: 10px;">
                             <input type="password" v-model="mqttConfig.password" placeholder="MQTT 密码" @blur="saveMqttConfig" style="margin-top: 10px;">
                             <input type="text" v-model="mqttConfig.topic" placeholder="MQTT 主题前缀，例如: awtrix" @blur="saveMqttConfig" style="margin-top: 10px;">
@@ -697,7 +697,7 @@
                             useMqtt: localStorage.getItem('useMqtt') === 'true' || false,
                             connectionMode: localStorage.getItem('useMqtt') === 'true' ? 'mqtt' : 'http',
                             mqttConfig: {
-                                host: localStorage.getItem('mqttHost') || 'ws://39.108.65.25:9001',
+                                host: localStorage.getItem('mqttHost') || 'ws://your-server.example.com:9001',
                                 username: localStorage.getItem('mqttUsername') || '',
                                 password: localStorage.getItem('mqttPassword') || '',
                                 topic: localStorage.getItem('mqttTopic') || 'awtrix'

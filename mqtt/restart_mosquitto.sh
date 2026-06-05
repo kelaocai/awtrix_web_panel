@@ -3,7 +3,7 @@
 
 echo "🔄 正在重启 Mosquitto MQTT Broker..."
 
-cd mqtt
+cd "$(dirname "$0")"
 
 # 检查容器是否运行
 if docker ps | grep -q awtrix-mosquitto; then
@@ -45,6 +45,6 @@ echo ""
 echo "💡 提示："
 echo "  - MQTT 端口: 1883"
 echo "  - WebSocket 端口: 9001"
-echo "  - 网页配置: ws://39.108.65.25:9001"
+echo "  - 网页配置: ws://<你的服务器地址>:9001"
 echo ""
 echo "查看实时日志: docker compose logs -f mosquitto"

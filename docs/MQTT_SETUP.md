@@ -68,6 +68,8 @@ cp .env.template .env
 
 ```bash
 # 示例配置
+MQTT_USERNAME=awtrix
+MQTT_PASSWORD=replace-with-a-strong-password
 AWTRIX_TOPIC_PREFIX=awtrix    # 你的 AWTRIX 设备的 MQTT 前缀
 API_KEY=your_secret_key       # API 密钥（可选，建议设置）
 ```
@@ -77,6 +79,12 @@ API_KEY=your_secret_key       # API 密钥（可选，建议设置）
 ```bash
 # 启动所有服务（后台运行）
 docker compose up -d
+
+# 根据 .env 创建 Mosquitto 密码文件
+./setup-auth.sh
+
+# 重启服务以加载认证信息
+docker compose restart mosquitto awtrix-api
 
 # 查看日志
 docker compose logs -f

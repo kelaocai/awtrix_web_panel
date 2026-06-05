@@ -4,6 +4,12 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
 venv/
 env/
 ENV/
@@ -13,6 +19,8 @@ config.json
 
 # MQTT 相关
 mqtt/.env
+mqtt/mosquitto/config/passwd
+mqtt/mosquitto/config/passwd.*
 mqtt/mosquitto/data/*
 mqtt/mosquitto/log/*
 !mqtt/mosquitto/data/.gitkeep
@@ -35,3 +43,6 @@ Thumbs.db
 # 临时文件
 *.tmp
 *.temp
+
+# Git worktrees
+.worktrees/

@@ -64,7 +64,7 @@ docker compose restart mosquitto
 
 使用在线 MQTT 客户端工具测试：
 - 访问：https://www.hivemq.com/demos/websocket-client/
-- Host: `39.108.65.25`
+- Host: `your-server.example.com`
 - Port: `9001`
 - Path: `/`（保持默认）
 - Username/Password: 你创建的用户
@@ -81,7 +81,7 @@ docker compose restart mosquitto
 
 ### HTTP 模式（本地直连）
 
-1. 打开网页 `awtrix_web_panel.html`
+1. 打开网页 `awtrix_web_panel_offline.html`
 2. 确保连接模式开关处于 **关闭** 状态（显示"HTTP (本地直连)"）
 3. 输入 AWTRIX 设备地址，例如：`http://192.168.1.4`
 4. 点击"刷新设置"加载当前配置
@@ -98,10 +98,10 @@ docker compose restart mosquitto
 
 ### MQTT 模式（远程控制）
 
-1. 打开网页 `awtrix_web_panel.html`
+1. 打开网页 `awtrix_web_panel_offline.html`
 2. 打开连接模式开关（显示"MQTT (远程控制)"）
 3. 配置 MQTT 服务器信息：
-   - **MQTT 服务器地址**：`ws://39.108.65.25:9001`
+   - **MQTT 服务器地址**：`ws://your-server.example.com:9001`
      - 注意：必须以 `ws://` 开头
      - 如果使用 SSL，则是 `wss://`
    - **MQTT 用户名**：你创建的用户名（如 `awtrix_user`）
@@ -157,7 +157,7 @@ docker compose restart mosquitto
 1. 检查 MQTT 服务器地址是否正确
    - 必须以 `ws://` 开头
    - 端口必须是 9001（WebSocket 端口）
-   - 例如：`ws://39.108.65.25:9001`
+   - 例如：`ws://your-server.example.com:9001`
 
 2. 检查 Mosquitto 是否启用了 WebSocket
    ```bash
@@ -176,7 +176,7 @@ docker compose restart mosquitto
 **解决方案：**
 1. 检查 AWTRIX 设备是否已连接到 MQTT Broker
    - 在设备 Web 界面查看 MQTT 状态
-   - 设备应该连接到：`39.108.65.25:1883`
+   - 设备应该连接到：`your-server.example.com:1883`
 
 2. 检查 MQTT 主题前缀是否一致
    - 网页配置：`awtrix`
@@ -202,7 +202,7 @@ docker compose restart mosquitto
 
 **解决方案**：
 1. 配置 Mosquitto 使用 SSL 证书
-2. 网页地址改为 `wss://39.108.65.25:9001`
+2. 网页地址改为 `wss://your-server.example.com:9001`
 3. 参考 Mosquitto SSL 配置文档
 
 ### 5. 密码保存安全性
@@ -227,7 +227,7 @@ docker compose restart mosquitto
 
 ```
 连接模式: MQTT (远程控制)
-MQTT 服务器: ws://39.108.65.25:9001
+MQTT 服务器: ws://your-server.example.com:9001
 用户名: awtrix_user
 密码: your_password
 主题前缀: awtrix
@@ -292,7 +292,7 @@ MQTT.js 连接选项：
 当遇到问题时，按以下顺序检查：
 
 - [ ] Mosquitto 容器是否运行：`docker compose ps`
-- [ ] WebSocket 端口是否开放：`telnet 39.108.65.25 9001`
+- [ ] WebSocket 端口是否开放：`telnet your-server.example.com 9001`
 - [ ] 配置文件是否正确：查看 `mosquitto.conf`
 - [ ] 用户密码是否正确：重新创建用户
 - [ ] AWTRIX 设备是否连接：查看设备 MQTT 状态

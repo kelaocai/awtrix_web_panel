@@ -4,7 +4,11 @@
 
 ```bash
 cd mqtt
+cp .env.template .env
+# 编辑 .env，设置 MQTT_USERNAME、MQTT_PASSWORD、AWTRIX_TOPIC_PREFIX
 docker compose up -d
+./setup-auth.sh
+docker compose restart mosquitto awtrix-api
 ```
 
 ## 初始化设备（重要！）
